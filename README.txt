@@ -1,7 +1,7 @@
-================================================================
-  PROJETO N2 - BANCO DE DADOS, SQL E MENU INTERATIVO
-  Disciplina: Algoritmos e Programação II
-================================================================
+============================================================
+  PROJETO N2 - Banco de Dados, SQL e Menu Interativo
+  Sistema de Controle de Estoque para Loja de Roupas
+============================================================
 
 INTEGRANTES
 -----------
@@ -11,101 +11,111 @@ INTEGRANTES
 
 TURMA
 -----
-  [                    ]
+  _______________________
 
 TEMA ESCOLHIDO
 --------------
-  Sistema de Controle de Estoque para Casa do Norte
+  Sistema de Controle de Estoque para Loja de Roupas
 
 LINGUAGEM UTILIZADA
 -------------------
-  Python (versão recomendada: 3.8 ou superior)
+  Python (versão 3.x)
 
 BANCO DE DADOS UTILIZADO
 ------------------------
-  SQLite (biblioteca nativa do Python — não requer instalação)
+  SQLite (via módulo sqlite3 — já incluso no Python)
 
-----------------------------------------------------------------
-DESCRIÇÃO DAS TABELAS
-----------------------------------------------------------------
+------------------------------------------------------------
+ESTRUTURA DO BANCO DE DADOS — TABELAS
+------------------------------------------------------------
 
-  FORNECEDORES
-    Armazena os dados dos fornecedores de produtos da loja.
-    Campos: id_fornecedor, nome, cidade, contato.
+  TABELA: Marcas
+  --------------
+  Armazena as marcas dos produtos cadastrados na loja.
+  Campos: id_marca, nome, pais_origem, segmento.
+  Exemplos de registros: Vesta Branding, Miranty, Urban Draft,
+  Corten Co., Haugen, Alto Giro.
 
-  PRODUTOS
-    Armazena todos os produtos do estoque.
-    Possui chave estrangeira (id_fornecedor) referenciando a
-    tabela Fornecedores, criando o relacionamento entre elas.
-    Campos: id_produto, nome, categoria, quantidade,
-            preco_unit, id_fornecedor.
+  TABELA: Produtos
+  ----------------
+  Armazena as peças disponíveis no estoque.
+  Campos: id_produto, nome, categoria, cor, modelagem,
+  gramatura, tamanho, preco, quantidade, id_marca.
+  A coluna id_marca é uma chave estrangeira que referencia
+  a tabela Marcas, criando o relacionamento entre as duas tabelas.
+  Exemplos de registros: Camiseta Oversized Preta (320g),
+  Camiseta Boxy Fit Cinza Mescla, Calça Cargo Verde Militar.
 
-----------------------------------------------------------------
-DESCRIÇÃO DAS OPÇÕES DO MENU
-----------------------------------------------------------------
+------------------------------------------------------------
+OPÇÕES DO MENU INTERATIVO
+------------------------------------------------------------
 
-  [1] Listar todos os produtos e fornecedores
-      Exibe uma tabela com todos os produtos cadastrados,
-      incluindo categoria, quantidade, preço e fornecedor.
-      Utiliza JOIN entre as tabelas Produtos e Fornecedores.
+  [1] Listar todas as roupas e suas marcas
+      Exibe todos os produtos cadastrados no estoque em uma
+      tabela organizada, mostrando nome, marca, cor, tamanho,
+      gramatura, quantidade e preço de cada peça.
 
-  [2] Buscar produto por nome
-      Permite pesquisar um produto digitando o nome ou parte
-      dele. Utiliza o comando SQL LIKE para busca parcial e
-      exibe também os dados do fornecedor relacionado.
+  [2] Buscar produto por cor ou modelagem
+      Permite ao usuário digitar uma cor (ex: Preta, Cinza)
+      ou uma modelagem (ex: Oversized, Boxy Fit) para filtrar
+      os produtos correspondentes no banco de dados.
 
-  [3] Mostrar valor total do estoque
-      Calcula o valor total em estoque (quantidade x preço)
-      agrupado por categoria, além do total geral.
-      Utiliza os comandos SQL SUM e GROUP BY.
+  [3] Mostrar o valor total do estoque
+      Calcula e exibe o valor total do estoque agrupado por
+      marca (quantidade de modelos, total de peças e valor
+      financeiro), além do total geral consolidado.
 
-  [4] Inserir novo produto
-      Permite cadastrar um novo produto informando nome,
-      categoria, quantidade, preço e fornecedor.
-      Utiliza o comando SQL INSERT INTO.
+  [4] Inserir uma nova peça no estoque
+      Permite cadastrar um novo produto informando todos os
+      dados necessários: nome, categoria, cor, modelagem,
+      gramatura, tamanho, preço, quantidade e ID da marca.
 
   [0] Sair
-      Encerra o sistema.
+      Encerra o programa e fecha a conexão com o banco.
 
-----------------------------------------------------------------
+------------------------------------------------------------
 INSTRUÇÕES PARA EXECUTAR O PROGRAMA
-----------------------------------------------------------------
+------------------------------------------------------------
 
-  PRÉ-REQUISITOS:
-    - Python 3.8 ou superior instalado na máquina.
-    - Os arquivos main.py e script.sql devem estar
-      na MESMA pasta.
+  PRÉ-REQUISITO
+  -------------
+  Ter o Python 3 instalado. Para verificar, abra o terminal
+  e execute:
+      python --version
+  ou
+      python3 --version
 
-  PASSO A PASSO:
+  ARQUIVOS NECESSÁRIOS
+  --------------------
+  Mantenha os três arquivos na MESMA pasta:
+      main.py
+      script.sql
+      README.txt
 
-    1. Abra o terminal (Prompt de Comando, PowerShell ou
-       terminal do Linux/Mac).
+  COMO EXECUTAR
+  -------------
+  1. Abra o terminal (Prompt de Comando ou PowerShell no
+     Windows; Terminal no Linux/macOS).
 
-    2. Navegue até a pasta do projeto:
-         cd caminho/para/a/pasta/ProjetoN2
+  2. Navegue até a pasta do projeto. Exemplo:
+         cd C:\Users\SeuNome\Downloads\ProjetoN2
 
-    3. Execute o programa:
+  3. Execute o programa com o comando:
          python main.py
+     ou, em sistemas que exigem:
+         python3 main.py
 
-    4. Na primeira execução, o sistema criará automaticamente
-       o arquivo "estoque.db" com as tabelas e dados de teste.
+  4. Na PRIMEIRA execução, o sistema criará automaticamente
+     o arquivo "estoque.db" com todas as tabelas e dados
+     iniciais a partir do script.sql.
 
-    5. Nas execuções seguintes, o banco já existirá e será
-       usado normalmente.
+  5. Use os números do menu para navegar entre as opções.
 
-  OBSERVAÇÃO:
-    Caso queira resetar o banco de dados (apagar tudo e
-    recomeçar), basta deletar o arquivo "estoque.db" e
-    executar o programa novamente.
+  OBSERVAÇÃO
+  ----------
+  O arquivo "estoque.db" é gerado automaticamente e não
+  precisa ser criado manualmente. Para redefinir o banco
+  de dados do zero, basta apagar o arquivo estoque.db e
+  executar o programa novamente.
 
-================================================================
-  ESTRUTURA DE ARQUIVOS DO PROJETO
-================================================================
-
-  ProjetoN2/
-  ├── main.py        -> Aplicação principal com menu interativo
-  ├── script.sql     -> Script de criação e população do banco
-  ├── README.txt     -> Este arquivo
-  └── estoque.db     -> Gerado automaticamente na 1ª execução
-
-================================================================
+============================================================

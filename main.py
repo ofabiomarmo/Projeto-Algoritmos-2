@@ -1,322 +1,326 @@
-# =============================================================
-# Projeto N2 - Banco de Dados, SQL e Menu Interativo
-# Sistema de Controle de Estoque - Casa do Norte
+# ============================================================
+# PROJETO N2 - Sistema de Controle de Estoque - Loja de Roupas
 # Disciplina: Algoritmos e Programação II
+# Linguagem: Python | Banco de Dados: SQLite
 # Integrantes: Fabio, Eduardo e Heitor
-# =============================================================
+# ============================================================
 
 import sqlite3
 import os
 
-# ---------------------------------------------------------------
-# CONFIGURAÇÕES
-# ---------------------------------------------------------------
-NOME_BANCO = "estoque.db"
-SCRIPT_SQL = "script.sql"
+# ── Constantes ──────────────────────────────────────────────
+DB_FILE  = "estoque.db"
+SQL_FILE = "script.sql"
+
+LINHA  = "=" * 62
+LINHA2 = "-" * 62
 
 
-# ---------------------------------------------------------------
-# FUNÇÕES AUXILIARES
-# ---------------------------------------------------------------
+# ── Utilitários de exibição ──────────────────────────────────
+def cabecalho(titulo: str) -> None:
+    """Imprime um cabeçalho formatado para cada seção."""
+    print(f"\n{LINHA}")
+    print(f"  {titulo}")
+    print(LINHA)
 
-def limpar_tela():
-    """Limpa o terminal para melhorar a visualização do menu."""
-    os.system('cls' if os.name == 'nt' else 'clear')
+
+def pausar() -> None:
+    """Aguarda o usuário pressionar Enter antes de voltar ao menu."""
+    print(f"\n{LINHA2}")
+    input("  Pressione Enter para voltar ao menu...")
 
 
-def conectar():
-    """Cria e retorna uma conexão com o banco de dados SQLite."""
-    conn = sqlite3.connect(NOME_BANCO)
-    conn.execute("PRAGMA foreign_keys = ON")
+# ── Inicialização do Banco de Dados ──────────────────────────
+def inicializar_banco() -> sqlite3.Connection:
+    """
+    Conecta ao banco SQLite.
+    Se o arquivo não existir, executa o script.sql para criar
+    as tabelas e inserir os dados iniciais.
+    """
+    banco_novo = not os.path.exists(DB_FILE)
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row  # permite acessar colunas pelo nome
+
+    if banco_novo:
+        print("  [INFO] Banco de dados não encontrado. Criando e populando...")
+        try:
+            with open(SQL_FILE, "r", encoding="utf-8") as f:
+                sql = f.read()
+            conn.executescript(sql)
+            conn.commit()
+            print("  [OK]   Banco de dados criado com sucesso!\n")
+        except FileNotFoundError:
+            print(f"  [ERRO] Arquivo '{SQL_FILE}' não encontrado!")
+            print("         Certifique-se de que script.sql está na mesma pasta.\n")
+
     return conn
 
 
-def inicializar_banco():
-    """
-    Cria o banco de dados e executa o script SQL de criação/população
-    das tabelas, caso o banco ainda não exista.
-    """
-    if not os.path.exists(NOME_BANCO):
-        print("  [INFO] Banco de dados não encontrado. Criando e populando...")
-        try:
-            with open(SCRIPT_SQL, "r", encoding="utf-8") as f:
-                sql = f.read()
-            conn = conectar()
-            conn.executescript(sql)
-            conn.commit()
-            conn.close()
-            print("  [OK] Banco de dados criado com sucesso!\n")
-        except FileNotFoundError:
-            print(f"  [ERRO] Arquivo '{SCRIPT_SQL}' não encontrado.")
-            print("  Certifique-se de que script.sql está na mesma pasta que main.py.")
-            input("  Pressione ENTER para sair...")
-            exit(1)
-    else:
-        print("  [OK] Banco de dados encontrado.\n")
+# ════════════════════════════════════════════════════════════
+# OPÇÃO 1 — Listar todas as roupas e suas marcas
+# ════════════════════════════════════════════════════════════
+def listar_produtos(conn: sqlite3.Connection) -> None:
+    cabecalho("OPÇÃO 1 — Todos os Produtos em Estoque")
 
-
-def cabecalho(titulo):
-    """Exibe um cabeçalho padronizado para cada tela."""
-    print("=" * 60)
-    print(f"  CASA DO NORTE - {titulo.upper()}")
-    print("=" * 60)
-
-
-def pausar():
-    """Pausa a execução aguardando o usuário pressionar ENTER."""
-    input("\n  Pressione ENTER para voltar ao menu...")
-
-
-# ---------------------------------------------------------------
-# OPÇÃO 1 - Listar todos os produtos com seus fornecedores
-# ---------------------------------------------------------------
-
-def listar_produtos():
-    """Exibe todos os produtos cadastrados com informações do fornecedor."""
-    limpar_tela()
-    cabecalho("Lista de Produtos")
-
-    conn = conectar()
-    cursor = conn.cursor()
-
-    # JOIN entre Produtos e Fornecedores para trazer o nome do fornecedor
-    cursor.execute("""
+    query = """
         SELECT
             p.id_produto,
-            p.nome,
+            p.nome          AS produto,
+            m.nome          AS marca,
             p.categoria,
-            p.quantidade,
-            p.preco_unit,
-            f.nome AS fornecedor
+            p.cor,
+            p.modelagem,
+            p.tamanho,
+            p.gramatura,
+            p.preco,
+            p.quantidade
         FROM Produtos p
-        INNER JOIN Fornecedores f ON p.id_fornecedor = f.id_fornecedor
-        ORDER BY p.categoria, p.nome
-    """)
-    produtos = cursor.fetchall()
-    conn.close()
+        JOIN Marcas m ON p.id_marca = m.id_marca
+        ORDER BY m.nome, p.nome;
+    """
+    rows = conn.execute(query).fetchall()
 
-    if not produtos:
-        print("\n  Nenhum produto cadastrado.")
-    else:
-        # Cabeçalho da tabela
-        print(f"\n  {'ID':<4} {'PRODUTO':<24} {'CATEGORIA':<14} {'QTD':>5} {'PREÇO':>9}  {'FORNECEDOR'}")
-        print("  " + "-" * 74)
-        for p in produtos:
-            print(f"  {p[0]:<4} {p[1]:<24} {p[2]:<14} {p[3]:>5} R${p[4]:>8.2f}  {p[5]}")
-        print(f"\n  Total de produtos cadastrados: {len(produtos)}")
+    if not rows:
+        print("  Nenhum produto cadastrado.")
+        pausar()
+        return
 
+    # Cabeçalho da tabela
+    print(f"  {'ID':<4} {'Produto':<36} {'Marca':<18} {'Cor':<10} "
+          f"{'Tam':<5} {'Qtd':>5} {'Preço':>9}")
+    print(f"  {LINHA2}")
+
+    for r in rows:
+        gram = f" ({r['gramatura']}g)" if r['gramatura'] else ""
+        nome_exib = f"{r['produto']}{gram}"
+        print(f"  {r['id_produto']:<4} {nome_exib:<36} {r['marca']:<18} "
+              f"{r['cor']:<10} {r['tamanho']:<5} {r['quantidade']:>5} "
+              f"R$ {r['preco']:>7.2f}")
+
+    print(f"  {LINHA2}")
+    print(f"  Total de produtos cadastrados: {len(rows)}")
     pausar()
 
 
-# ---------------------------------------------------------------
-# OPÇÃO 2 - Buscar produto por nome
-# ---------------------------------------------------------------
+# ════════════════════════════════════════════════════════════
+# OPÇÃO 2 — Buscar produto por cor ou modelagem
+# ════════════════════════════════════════════════════════════
+def buscar_produto(conn: sqlite3.Connection) -> None:
+    cabecalho("OPÇÃO 2 — Buscar Produto por Cor ou Modelagem")
 
-def buscar_produto():
-    """Permite buscar produtos pelo nome (busca parcial com LIKE)."""
-    limpar_tela()
-    cabecalho("Buscar Produto por Nome")
-
-    termo = input("\n  Digite o nome (ou parte) do produto: ").strip()
+    print("  Exemplos de cores:     Preta, Cinza, Branca, Verde, Azul, Bege")
+    print("  Exemplos de modelagem: Oversized, Boxy Fit, Slim, Cargo, Regular")
+    print()
+    termo = input("  Digite a cor ou modelagem desejada: ").strip()
 
     if not termo:
-        print("\n  [AVISO] Nenhum termo informado.")
+        print("  [AVISO] Nenhum termo informado.")
         pausar()
         return
 
-    conn = conectar()
-    cursor = conn.cursor()
-
-    # Busca parcial usando LIKE — '%termo%' localiza em qualquer posição
-    cursor.execute("""
+    query = """
         SELECT
-            p.id_produto,
-            p.nome,
-            p.categoria,
-            p.quantidade,
-            p.preco_unit,
-            f.nome AS fornecedor,
-            f.cidade
+            p.nome      AS produto,
+            m.nome      AS marca,
+            p.cor,
+            p.modelagem,
+            p.tamanho,
+            p.preco,
+            p.quantidade
         FROM Produtos p
-        INNER JOIN Fornecedores f ON p.id_fornecedor = f.id_fornecedor
-        WHERE p.nome LIKE ?
-        ORDER BY p.nome
-    """, (f"%{termo}%",))
+        JOIN Marcas m ON p.id_marca = m.id_marca
+        WHERE p.cor      LIKE ? 
+           OR p.modelagem LIKE ?
+        ORDER BY p.nome;
+    """
+    param = f"%{termo}%"
+    rows = conn.execute(query, (param, param)).fetchall()
 
-    resultados = cursor.fetchall()
-    conn.close()
+    print(f"\n  Resultados para '{termo}':")
+    print(f"  {LINHA2}")
 
-    print()
-    if not resultados:
-        print(f"  Nenhum produto encontrado com o termo '{termo}'.")
+    if not rows:
+        print("  Nenhum produto encontrado com esse critério.")
     else:
-        print(f"  Resultados para '{termo}':\n")
-        for r in resultados:
-            print(f"  ID         : {r[0]}")
-            print(f"  Produto    : {r[1]}")
-            print(f"  Categoria  : {r[2]}")
-            print(f"  Quantidade : {r[3]} unidades")
-            print(f"  Preço Unit.: R$ {r[4]:.2f}")
-            print(f"  Fornecedor : {r[5]} ({r[6]})")
-            print("  " + "-" * 40)
+        print(f"  {'Produto':<36} {'Marca':<18} {'Cor':<10} "
+              f"{'Modelagem':<12} {'Tam':<5} {'Qtd':>5} {'Preço':>9}")
+        print(f"  {LINHA2}")
+        for r in rows:
+            print(f"  {r['produto']:<36} {r['marca']:<18} {r['cor']:<10} "
+                  f"{r['modelagem']:<12} {r['tamanho']:<5} "
+                  f"{r['quantidade']:>5} R$ {r['preco']:>7.2f}")
+
+        print(f"  {LINHA2}")
+        print(f"  {len(rows)} produto(s) encontrado(s).")
 
     pausar()
 
 
-# ---------------------------------------------------------------
-# OPÇÃO 3 - Mostrar o valor total do estoque
-# ---------------------------------------------------------------
+# ════════════════════════════════════════════════════════════
+# OPÇÃO 3 — Mostrar o valor total do estoque
+# ════════════════════════════════════════════════════════════
+def valor_estoque(conn: sqlite3.Connection) -> None:
+    cabecalho("OPÇÃO 3 — Valor Total do Estoque")
 
-def valor_total_estoque():
-    """Calcula e exibe o valor total do estoque, agrupado por categoria."""
-    limpar_tela()
-    cabecalho("Valor Total do Estoque")
-
-    conn = conectar()
-    cursor = conn.cursor()
-
-    # Valor total por categoria: quantidade * preco_unit
-    cursor.execute("""
+    # Resumo por marca
+    query_marca = """
         SELECT
-            categoria,
-            SUM(quantidade)                  AS total_itens,
-            SUM(quantidade * preco_unit)     AS valor_categoria
-        FROM Produtos
-        GROUP BY categoria
-        ORDER BY valor_categoria DESC
-    """)
-    por_categoria = cursor.fetchall()
+            m.nome          AS marca,
+            COUNT(p.id_produto)           AS qtd_itens,
+            SUM(p.quantidade)             AS total_pecas,
+            SUM(p.preco * p.quantidade)   AS valor_total
+        FROM Produtos p
+        JOIN Marcas m ON p.id_marca = m.id_marca
+        GROUP BY m.id_marca
+        ORDER BY valor_total DESC;
+    """
 
-    # Valor total geral do estoque
-    cursor.execute("""
+    # Total geral
+    query_total = """
         SELECT
-            SUM(quantidade)              AS total_itens,
-            SUM(quantidade * preco_unit) AS valor_total
-        FROM Produtos
-    """)
-    totais = cursor.fetchone()
-    conn.close()
+            COUNT(id_produto)             AS total_modelos,
+            SUM(quantidade)               AS total_pecas,
+            SUM(preco * quantidade)       AS valor_total
+        FROM Produtos;
+    """
 
-    if not por_categoria:
-        print("\n  Nenhum produto no estoque.")
-    else:
-        print(f"\n  {'CATEGORIA':<20} {'QTD TOTAL':>10}  {'VALOR (R$)':>12}")
-        print("  " + "-" * 46)
-        for cat in por_categoria:
-            print(f"  {cat[0]:<20} {cat[1]:>10}  R$ {cat[2]:>9.2f}")
-        print("  " + "=" * 46)
-        print(f"  {'TOTAL GERAL':<20} {totais[0]:>10}  R$ {totais[1]:>9.2f}")
+    rows  = conn.execute(query_marca).fetchall()
+    total = conn.execute(query_total).fetchone()
 
-    pausar()
-
-
-# ---------------------------------------------------------------
-# OPÇÃO 4 - Inserir um novo produto
-# ---------------------------------------------------------------
-
-def inserir_produto():
-    """Permite cadastrar um novo produto no estoque."""
-    limpar_tela()
-    cabecalho("Inserir Novo Produto")
-
-    # Lista os fornecedores disponíveis para o usuário escolher
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id_fornecedor, nome, cidade FROM Fornecedores ORDER BY nome")
-    fornecedores = cursor.fetchall()
-
-    if not fornecedores:
-        print("\n  Nenhum fornecedor cadastrado. Impossível inserir produto.")
-        conn.close()
+    if not rows:
+        print("  Nenhum produto cadastrado.")
         pausar()
         return
 
-    print("\n  Fornecedores disponíveis:")
-    for f in fornecedores:
-        print(f"    [{f[0]}] {f[1]} - {f[2]}")
+    print(f"  {'Marca':<22} {'Modelos':>8} {'Peças':>7} {'Valor Total':>14}")
+    print(f"  {LINHA2}")
 
+    for r in rows:
+        print(f"  {r['marca']:<22} {r['qtd_itens']:>8} "
+              f"{r['total_pecas']:>7} R$ {r['valor_total']:>11.2f}")
+
+    print(f"  {LINHA2}")
+    print(f"  {'TOTAL GERAL':<22} {total['total_modelos']:>8} "
+          f"{total['total_pecas']:>7} R$ {total['valor_total']:>11.2f}")
+
+    pausar()
+
+
+# ════════════════════════════════════════════════════════════
+# OPÇÃO 4 — Inserir uma nova peça no estoque
+# ════════════════════════════════════════════════════════════
+def inserir_produto(conn: sqlite3.Connection) -> None:
+    cabecalho("OPÇÃO 4 — Inserir Nova Peça no Estoque")
+
+    # Exibe marcas disponíveis para o usuário escolher
+    marcas = conn.execute("SELECT id_marca, nome FROM Marcas ORDER BY nome;").fetchall()
+    print("  Marcas disponíveis:")
+    for m in marcas:
+        print(f"    [{m['id_marca']}] {m['nome']}")
     print()
 
     try:
-        nome       = input("  Nome do produto    : ").strip()
-        categoria  = input("  Categoria          : ").strip()
-        quantidade = int(input("  Quantidade em estoque: "))
-        preco      = float(input("  Preço unitário (R$): ").replace(",", "."))
-        id_forn    = int(input("  ID do Fornecedor   : "))
+        # Coleta os dados via input com validação básica
+        nome      = input("  Nome do produto         : ").strip()
+        categoria = input("  Categoria (ex: Camiseta): ").strip()
+        cor       = input("  Cor                     : ").strip()
+        modelagem = input("  Modelagem (ex: Oversized): ").strip()
+        gram_str  = input("  Gramatura em g/m² (0 p/ N/A): ").strip()
+        tamanho   = input("  Tamanho (P/M/G/GG)      : ").strip().upper()
+        preco_str = input("  Preço (ex: 129.90)      : ").strip().replace(",", ".")
+        qtd_str   = input("  Quantidade em estoque   : ").strip()
+        marca_str = input("  ID da marca             : ").strip()
 
-        # Valida se o fornecedor informado existe
-        cursor.execute("SELECT id_fornecedor FROM Fornecedores WHERE id_fornecedor = ?", (id_forn,))
-        if not cursor.fetchone():
-            print(f"\n  [ERRO] Fornecedor com ID {id_forn} não encontrado.")
-            conn.close()
+        # Validações de tipo numérico
+        gramatura  = int(gram_str)   if gram_str  else 0
+        preco      = float(preco_str)
+        quantidade = int(qtd_str)
+        id_marca   = int(marca_str)
+
+        # Verifica se a marca informada existe
+        marca_existe = conn.execute(
+            "SELECT 1 FROM Marcas WHERE id_marca = ?;", (id_marca,)
+        ).fetchone()
+
+        if not marca_existe:
+            print(f"\n  [ERRO] Marca com ID {id_marca} não encontrada.")
             pausar()
             return
 
-        # Insere o novo produto no banco
-        cursor.execute("""
-            INSERT INTO Produtos (nome, categoria, quantidade, preco_unit, id_fornecedor)
-            VALUES (?, ?, ?, ?, ?)
-        """, (nome, categoria, quantidade, preco, id_forn))
+        if not nome or not categoria or not cor or not modelagem or not tamanho:
+            print("\n  [ERRO] Campos de texto não podem estar vazios.")
+            pausar()
+            return
 
+        if preco <= 0 or quantidade < 0:
+            print("\n  [ERRO] Preço deve ser positivo e quantidade não pode ser negativa.")
+            pausar()
+            return
+
+        # Insere o novo produto
+        conn.execute("""
+            INSERT INTO Produtos
+                (nome, categoria, cor, modelagem, gramatura, tamanho, preco, quantidade, id_marca)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """, (nome, categoria, cor, modelagem, gramatura, tamanho, preco, quantidade, id_marca))
         conn.commit()
-        print(f"\n  [OK] Produto '{nome}' inserido com sucesso! (ID: {cursor.lastrowid})")
+
+        print(f"\n  [OK] Produto '{nome}' cadastrado com sucesso!")
 
     except ValueError:
-        print("\n  [ERRO] Valor inválido. Quantidade deve ser inteiro e preço deve ser número.")
-    finally:
-        conn.close()
+        print("\n  [ERRO] Valor inválido informado. Verifique números e tente novamente.")
 
     pausar()
 
 
-# ---------------------------------------------------------------
+# ════════════════════════════════════════════════════════════
 # MENU PRINCIPAL
-# ---------------------------------------------------------------
+# ════════════════════════════════════════════════════════════
+def exibir_menu() -> None:
+    """Exibe o menu principal no terminal."""
+    print(f"\n{LINHA}")
+    print("    SISTEMA DE CONTROLE DE ESTOQUE — LOJA DE ROUPAS")
+    print(LINHA)
+    print("    [1]  Listar todas as roupas e suas marcas")
+    print("    [2]  Buscar produto por cor ou modelagem")
+    print("    [3]  Mostrar o valor total do estoque")
+    print("    [4]  Inserir uma nova peça no estoque")
+    print(f"    {LINHA2}")
+    print("    [0]  Sair")
+    print(LINHA)
 
-def menu():
-    """Exibe o menu principal em loop até o usuário escolher Sair."""
+
+def main() -> None:
+    """Função principal: inicializa o banco e executa o loop do menu."""
+    os.system("cls" if os.name == "nt" else "clear")
+    print(LINHA)
+    print("  Inicializando sistema...")
+
+    conn = inicializar_banco()
+
+    # ── Loop principal do menu interativo ──
     while True:
-        limpar_tela()
-        print("=" * 60)
-        print("       CASA DO NORTE - SISTEMA DE CONTROLE DE ESTOQUE")
-        print("=" * 60)
-        print()
-        print("  [1] Listar todos os produtos e fornecedores")
-        print("  [2] Buscar produto por nome")
-        print("  [3] Mostrar valor total do estoque")
-        print("  [4] Inserir novo produto")
-        print("  [0] Sair")
-        print()
-        print("-" * 60)
-
+        exibir_menu()
         opcao = input("  Escolha uma opção: ").strip()
 
         if opcao == "1":
-            listar_produtos()
+            listar_produtos(conn)
         elif opcao == "2":
-            buscar_produto()
+            buscar_produto(conn)
         elif opcao == "3":
-            valor_total_estoque()
+            valor_estoque(conn)
         elif opcao == "4":
-            inserir_produto()
+            inserir_produto(conn)
         elif opcao == "0":
-            limpar_tela()
-            print("\n  Encerrando o sistema... Até logo!\n")
+            print(f"\n{LINHA}")
+            print("  Encerrando o sistema. Até logo!")
+            print(LINHA)
+            conn.close()
             break
         else:
-            print("\n  [AVISO] Opção inválida. Tente novamente.")
-            pausar()
+            print("\n  [AVISO] Opção inválida. Digite um número de 0 a 4.")
 
 
-# ---------------------------------------------------------------
-# PONTO DE ENTRADA
-# ---------------------------------------------------------------
-
+# ── Ponto de entrada ─────────────────────────────────────────
 if __name__ == "__main__":
-    limpar_tela()
-    print("=" * 60)
-    print("       CASA DO NORTE - INICIALIZANDO SISTEMA...")
-    print("=" * 60)
-    print()
-    inicializar_banco()
-    menu()
+    main()
