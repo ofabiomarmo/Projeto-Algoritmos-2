@@ -5,12 +5,13 @@
 
 INTEGRANTES
 -----------
-  - Fabio
-  - Eduardo
-  - Heitor
+  - Fabio de Marmo Silva Filho - 10742615
+  - Eduardo Evangelista Covolo - 10738325
+  - Heitor Zanelato Almeida - 10741743
 
 TURMA
 -----
+  - 02G
   _______________________
 
 TEMA ESCOLHIDO
